@@ -1,0 +1,46 @@
+{
+  "sprint": "S1",
+  "description": "Foundation — describe what this sprint delivers",
+  "tasks": [
+    {
+      "id": "S1-001",
+      "title": "Initialize repository and project structure",
+      "agent": "delta",
+      "depends_on": [],
+      "prompt": "Initialize the project repository. Create the solution/workspace structure as specified in the TRD. Create .gitignore. Make initial commit.\n\nDo NOT implement any code yet — just the project skeleton that builds.",
+      "done_when": "Project builds with zero errors. Git repo initialized with first commit."
+    },
+    {
+      "id": "S1-002",
+      "title": "Local development environment",
+      "agent": "delta",
+      "depends_on": ["S1-001"],
+      "prompt": "Create the local development environment with Docker Compose.\n\n[Customize: list your infrastructure services — database, gateway, email catcher, etc.]",
+      "done_when": "docker compose up -d starts all services. Health checks pass."
+    },
+    {
+      "id": "S1-003",
+      "title": "Shared contracts — models, interfaces, DTOs",
+      "agent": "archie",
+      "depends_on": ["S1-001"],
+      "prompt": "Implement all shared contracts as specified in the TRD.\n\n[Customize: list your models, interfaces, DTOs, constants]",
+      "done_when": "Shared library compiles with zero warnings. All models serialize correctly."
+    },
+    {
+      "id": "S1-004",
+      "title": "UI shell",
+      "agent": "frankie",
+      "depends_on": ["S1-003"],
+      "prompt": "Implement the application shell with routing, layout, and authentication state.\n\n[Customize: your UI framework, component library, layout structure]",
+      "done_when": "App loads in browser. Layout renders. Protected routes redirect to login."
+    },
+    {
+      "id": "S1-005",
+      "title": "Shared library tests",
+      "agent": "quinn",
+      "depends_on": ["S1-003"],
+      "prompt": "Create unit tests for the shared library.\n\n[Customize: what to test — serialization, validation, etc.]",
+      "done_when": "All tests pass. Good coverage on models and validation."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Build outputs
+.claude/logs/
+.claude/reports/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Don't ignore these (they're templates)
+!.claude/tasks/sprint-*.json.example
+!.claude/tasks/progress.json
