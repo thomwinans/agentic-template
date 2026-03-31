@@ -89,7 +89,8 @@ ls .claude/reports/report_*.md
 │   ├── frankie.md             # Frontend — UI components, state
 │   ├── sage.md                # UX Designer — specs, flows, copy
 │   ├── quinn.md               # QA — tests at every level
-│   └── delta.md               # DevOps — infra, Docker, CI/CD
+│   ├── delta.md               # DevOps — infra, Docker, CI/CD
+│   └── vera.md                # Trust-But-Verify — runs after every sprint automatically
 ├── tasks/                     # Sprint task definitions
 │   ├── sprint-1.json          # First sprint
 │   ├── sprint-2.json          # Second sprint

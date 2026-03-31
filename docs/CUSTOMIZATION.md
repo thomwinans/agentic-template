@@ -47,6 +47,10 @@ Each file in `.claude/agents/` has `[Customize: ...]` placeholders. Replace them
 - Your IaC tool (Pulumi, Terraform, CDK)
 - Your CI/CD platform (GitHub Actions, GitLab CI, etc.)
 
+**vera.md** — typically does NOT need customization. Vera's checklist is generic:
+- Verify infrastructure, build, tests (twice), services through gateway, git cleanliness
+- The only thing to customize is the build/test commands if your stack doesn't use `dotnet test`
+
 ### 3. Sprint Task Files
 
 Copy `.claude/tasks/sprint-1.json.example` to `sprint-1.json` and customize:
@@ -74,6 +78,7 @@ Copy `.claude/tasks/sprint-1.json.example` to `sprint-1.json` and customize:
 - Group by feature area (one feature per sprint)
 - Each sprint: backend service + UI + tests + validation
 - Always end with a quinn validation task
+- Vera runs automatically after each sprint (built into build.sh) — no need to add her as a task
 
 ### 5. Adding/Removing Agents
 
