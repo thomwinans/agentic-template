@@ -1,26 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Agentic Build Orchestrator — Single Sprint
+# SNAPP Agentic Build Orchestrator
 # =============================================================================
 # Reads a sprint task file, resolves dependencies, and dispatches tasks to
 # Claude Code agents sequentially (respecting dependency order). Each agent
-# runs with full autonomy — no human prompts.
-#
-# After all tasks complete, runs Vera (Trust-But-Verify agent) to validate
-# the entire system from scratch.
+# runs in its own git worktree with full autonomy — no human prompts.
 #
 # Usage:
-#   ./scripts/build.sh <sprint-file> [--dry-run] [--resume TASK_ID]
-#                                     [--model MODEL] [--budget DOLLARS]
+#   ./scripts/snapp-build.sh [sprint-file] [--dry-run] [--resume TASK_ID]
 #
-# Examples:
-#   ./scripts/build.sh .claude/tasks/sprint-1.json
-#   ./scripts/build.sh .claude/tasks/sprint-1.json --resume S1-004
-#   ./scripts/build.sh .claude/tasks/sprint-1.json --model sonnet --budget 2.00
-#
-# Environment:
-#   CLAUDE_MODEL  — model override (default: opus)
-#   CLAUDE_BUDGET — per-task budget cap (default: 5.00)
+# Example:
+#   ./scripts/snapp-build.sh .claude/tasks/sprint-1.json
+#   ./scripts/snapp-build.sh .claude/tasks/sprint-1.json --resume S1-004
 #
 # Prerequisites:
 #   - claude CLI installed and authenticated
@@ -39,8 +30,6 @@ PROGRESS_FILE="${PROJECT_ROOT}/.claude/tasks/progress.json"
 SPRINT_FILE="${1:-.claude/tasks/sprint-1.json}"
 DRY_RUN=false
 RESUME_FROM=""
-CLAUDE_MODEL="${CLAUDE_MODEL:-opus}"
-CLAUDE_BUDGET="${CLAUDE_BUDGET:-5.00}"
 
 # Parse flags
 shift || true
@@ -48,8 +37,6 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         --dry-run) DRY_RUN=true; shift ;;
         --resume) RESUME_FROM="$2"; shift 2 ;;
-        --model) CLAUDE_MODEL="$2"; shift 2 ;;
-        --budget) CLAUDE_BUDGET="$2"; shift 2 ;;
         *) echo "Unknown flag: $1"; exit 1 ;;
     esac
 done
@@ -166,7 +153,7 @@ run_task() {
     # Build the full prompt with agent persona and context
     local full_prompt
     local agent_persona=""
-    if [[ -n "$agent_file" && -f "$agent_file" ]]; then
+    if [[ -n "$agent_file" ]]; then
         agent_persona=$(cat "$agent_file")
     fi
 
@@ -188,7 +175,8 @@ ${done_when}
 ## Context
 
 - Working directory: ${PROJECT_ROOT}
-- Read the TRD and .claude/CLAUDE.md for full specifications
+- Read SNAPP-TRD.md for full specifications
+- Read .claude/CLAUDE.md for project-wide rules
 - All work must compile and pass tests before you finish
 - Commit your work with a descriptive message when done
 
@@ -206,9 +194,9 @@ PROMPT_EOF
     claude \
         --print \
         --dangerously-skip-permissions \
-        --model "$CLAUDE_MODEL" \
+        --model opus \
         --verbose \
-        --max-budget-usd "$CLAUDE_BUDGET" \
+        --max-budget-usd 5.00 \
         "$full_prompt" \
         > "$task_log" 2>&1 || exit_code=$?
 
@@ -245,7 +233,7 @@ generate_report() {
     done < <(jq -r '.tasks[].id' "$SPRINT_FILE")
 
     cat > "$REPORT_FILE" <<REPORT_EOF
-# Build Report — ${sprint_name}
+# SNAPP Build Report — ${sprint_name}
 **Generated**: $(date '+%Y-%m-%d %H:%M:%S')
 **Sprint**: ${sprint_name} — ${sprint_desc}
 
@@ -296,6 +284,10 @@ REPORT_EOF
     echo "## Log Files" >> "$REPORT_FILE"
     echo "" >> "$REPORT_FILE"
     echo "- Orchestrator: \`${LOG_DIR}/orchestrator_${TIMESTAMP}.log\`" >> "$REPORT_FILE"
+    for f in "${LOG_DIR}"/*_${TIMESTAMP}.log; do
+        [[ -f "$f" ]] || continue
+        echo "- $(basename "$f"): \`$f\`" >> "$REPORT_FILE"
+    done
 
     log "Report written to: $REPORT_FILE"
 }
@@ -313,11 +305,10 @@ main() {
     total_tasks=$(jq '.tasks | length' "$SPRINT_FILE")
 
     log "╔══════════════════════════════════════════════════════════╗"
-    log "║  Agentic Build Orchestrator                              ║"
+    log "║  SNAPP Agentic Build Orchestrator                       ║"
     log "║  Sprint: ${sprint_name} — ${sprint_desc}"
     log "║  Tasks: ${total_tasks}"
     log "║  Mode: $(if $DRY_RUN; then echo 'DRY RUN'; else echo 'LIVE'; fi)"
-    log "║  Model: ${CLAUDE_MODEL}  Budget: \$${CLAUDE_BUDGET}/task"
     if [[ -n "$RESUME_FROM" ]]; then
         log "║  Resuming from: ${RESUME_FROM}"
     fi
@@ -328,7 +319,7 @@ main() {
         log "Initializing git repository..."
         git -C "$PROJECT_ROOT" init
         git -C "$PROJECT_ROOT" add -A
-        git -C "$PROJECT_ROOT" commit -m "[OPS] Initial commit"
+        git -C "$PROJECT_ROOT" commit -m "Initial commit — SNAPP project scaffolding"
     fi
 
     local skipping=true
@@ -380,6 +371,7 @@ main() {
 
             if [[ $task_exit -ne 0 ]]; then
                 log "Task ${task_id} failed. Continuing with independent tasks..."
+                # Don't stop — try other tasks whose deps are met
             fi
 
             all_done=false  # we did something, so loop again
@@ -400,7 +392,8 @@ main() {
 
     # ── Vera: Trust-But-Verify Pass ───────────────────────────────────────
     # After all sprint tasks complete, Vera verifies the entire system.
-    # Vera only runs if there were no task failures and not in dry-run mode.
+    # Vera only runs if there were no task failures (no point verifying
+    # a broken sprint) and if --dry-run is not set.
     local any_failed=false
     while IFS= read -r task_id; do
         local s; s=$(get_task_status "$task_id")
@@ -443,9 +436,9 @@ VERA_EOF
             claude \
                 --print \
                 --dangerously-skip-permissions \
-                --model "$CLAUDE_MODEL" \
+                --model "${CLAUDE_MODEL:-opus}" \
                 --verbose \
-                --max-budget-usd "$CLAUDE_BUDGET" \
+                --max-budget-usd "${CLAUDE_BUDGET:-5.00}" \
                 "$vera_prompt" \
                 > "$vera_log" 2>&1 || vera_exit=$?
 
