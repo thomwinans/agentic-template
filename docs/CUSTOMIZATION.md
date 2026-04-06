@@ -47,6 +47,13 @@ Each file in `.claude/agents/` has `[Customize: ...]` placeholders. Replace them
 - Your IaC tool (Pulumi, Terraform, CDK)
 - Your CI/CD platform (GitHub Actions, GitLab CI, etc.)
 
+**piper.md** — your data pipeline engineer:
+- Your data sources (file paths, APIs, formats)
+- Your central entity key (NPI, CUSIP, parcel ID, etc.)
+- Your warehouse conventions (schema naming, column prefixes)
+- Your ETL toolchain (Steampipe + DuckDB + PostgreSQL is the default)
+- Works with the `steampoint` skill for interactive pipeline specification
+
 **vera.md** — typically does NOT need customization. Vera's checklist is generic:
 - Verify infrastructure, build, tests (twice), services through gateway, git cleanliness
 - The only thing to customize is the build/test commands if your stack doesn't use `dotnet test`
@@ -90,8 +97,10 @@ Copy `.claude/tasks/sprint-1.json.example` to `sprint-1.json` and customize:
 1. Delete the `.md` file
 2. Reassign its tasks to other agents
 
+**Included specialist agents:**
+- `piper.md` — data engineer for Steampipe/DuckDB/PostgreSQL pipelines (use with `steampoint` skill)
+
 **Common additions:**
-- `data.md` — data engineer for pipelines/ETL
 - `security.md` — security specialist for auth/encryption
 - `mobile.md` — mobile developer for native apps
 - `ml.md` — ML engineer for model training/serving
@@ -136,3 +145,31 @@ Defaults: `opus` model, `$5.00` per task.
 - bex: ASP.NET Minimal API, DynamoDB repositories
 - frankie: Blazor WASM + MudBlazor
 - delta: Docker + Kong + Pulumi C# + GitHub Actions
+
+### Data Pipeline / Warehouse
+- piper: Steampipe CSV config, DuckDB staging, C# ETL, PostgreSQL DDL
+- delta: Docker Compose for PostgreSQL, DuckDB infrastructure
+- quinn: Data validation queries, row count checks, provenance audits
+- vera: Post-load verification (all files loaded, no silent data loss, provenance complete)
+
+### Using the Steampoint Skill
+
+The `steampoint` skill generates a complete data pipeline specification interactively:
+
+```bash
+# In Claude Code, invoke the skill:
+/steampoint
+
+# Or describe what you need:
+"I need a data pipeline for healthcare provider data"
+```
+
+The skill walks through 8 structured questions, audits your data files, designs schemas,
+and generates sprint task files that `piper` executes via `build.sh`.
+
+**Output files:**
+- `docs/plans/<slug>/spec.md` — full specification
+- `docs/plans/<slug>/tasks.md` — Ralph-executable tasks
+- `docs/plans/<slug>/data_audit.csv` — file inventory with mappings
+- `models/*.sql` — PostgreSQL DDL with provenance comments
+- `.claude/tasks/sprint-data-*.json` — orchestrator-compatible task files

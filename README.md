@@ -90,6 +90,7 @@ ls .claude/reports/report_*.md
 │   ├── sage.md                # UX Designer — specs, flows, copy
 │   ├── quinn.md               # QA — tests at every level
 │   ├── delta.md               # DevOps — infra, Docker, CI/CD
+│   ├── piper.md               # Data Engineer — Steampipe/DuckDB/PostgreSQL pipelines
 │   └── vera.md                # Trust-But-Verify — runs after every sprint automatically
 ├── tasks/                     # Sprint task definitions
 │   ├── sprint-1.json          # First sprint
@@ -208,7 +209,7 @@ The default agents are tuned for a .NET/Blazor/AWS stack. To adapt:
 1. **Keep the roles, change the skills.** The architect/backend/frontend/UX/QA/DevOps split works for most software projects.
 2. **Update technology references.** Replace ".NET" with your stack, "MudBlazor" with your component library, "DynamoDB" with your database, etc.
 3. **Update patterns sections.** Each persona has a "Patterns" section — replace with your project's conventions.
-4. **Add or remove agents.** Need a data engineer? Create `data.md`. Don't need UX? Remove `sage.md`.
+4. **Add or remove agents.** The template includes `piper.md` for data engineering (Steampipe/DuckDB/PostgreSQL pipelines). Don't need UX? Remove `sage.md`.
 
 ### Writing Good Task Prompts
 
